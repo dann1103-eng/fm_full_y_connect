@@ -58,7 +58,7 @@ export default async function SolicitudesPage() {
     userIds.length > 0
       ? supabase.from('users').select('id, full_name').in('id', userIds)
       : Promise.resolve({ data: [] as Array<{ id: string; full_name: string }> }),
-    supabase.from('users').select('id, full_name').in('role', ['admin', 'supervisor', 'operator']).order('full_name'),
+    supabase.from('users').select('id, full_name').in('role', ['admin', 'supervisor', 'operator']).is('deactivated_at', null).order('full_name'),
   ])
 
   const clientByCycle = new Map<string, { id: string; name: string }>()

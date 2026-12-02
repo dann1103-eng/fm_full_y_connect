@@ -85,7 +85,7 @@ export default async function ClientDetailPage({
       .order('price_usd'),
     supabase
       .from('users')
-      .select('id, full_name, role, avatar_url, default_assignee'),
+      .select('id, full_name, role, avatar_url, default_assignee, deactivated_at'),
   ])
 
   const currentCycle = currentCycleRows?.[0] ?? null
@@ -369,7 +369,7 @@ export default async function ClientDetailPage({
             isApprover={isApprover}
             canCreate={canCreate}
             userMap={userMap}
-            assignableUsers={(users ?? []).filter(u => u.role !== 'client').map(u => ({
+            assignableUsers={(users ?? []).filter(u => u.role !== 'client' && !u.deactivated_at).map(u => ({
               id: u.id,
               full_name: u.full_name || u.role,
               default_assignee: u.default_assignee ?? false,

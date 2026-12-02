@@ -93,17 +93,20 @@ async function _loadInitialList(): Promise<ConversationListItem[]> {
   type MemberRow = {
     conversation_id: string
     user_id: string
-    user: { id: string; full_name: string; avatar_url: string | null } | null
+    user: { id: string; full_name: string; avatar_url: string | null; deactivated_at: string | null } | null
   }
   const counterpartByConv = new Map<string, ConversationListItem['counterpart']>()
+  // DMs cuyo otro participante fue dado de baja: se ocultan de la lista (los datos no se tocan).
+  const deactivatedDmIds = new Set<string>()
   const dmIds = convs.filter((c) => c.type === 'dm').map((c) => c.id)
   if (dmIds.length > 0) {
     const { data: membersRaw } = await supabase
       .from('conversation_members')
-      .select('conversation_id, user_id, user:users!conversation_members_user_id_fkey(id, full_name, avatar_url)')
+      .select('conversation_id, user_id, user:users!conversation_members_user_id_fkey(id, full_name, avatar_url, deactivated_at)')
       .in('conversation_id', dmIds)
     for (const m of (membersRaw ?? []) as unknown as MemberRow[]) {
       if (m.user_id !== userId && m.user) {
+        if (m.user.deactivated_at) deactivatedDmIds.add(m.conversation_id)
         counterpartByConv.set(m.conversation_id, {
           id: m.user.id,
           full_name: m.user.full_name,
@@ -142,7 +145,8 @@ async function _loadInitialList(): Promise<ConversationListItem[]> {
     })
   )
 
-  const items: ConversationListItem[] = convs.map((c, i) => ({
+  const items: ConversationListItem[] = convs
+    .map((c, i) => ({
     id: c.id,
     type: c.type,
     name: c.name,
@@ -151,6 +155,7 @@ async function _loadInitialList(): Promise<ConversationListItem[]> {
     counterpart: c.type === 'dm' ? counterpartByConv.get(c.id) ?? null : null,
     last_message_preview: previewByConv.get(c.id) ?? null,
   }))
+    .filter((item) => !(item.type === 'dm' && deactivatedDmIds.has(item.id)))
   return items
 }
 
@@ -161,6 +166,8 @@ async function loadAllUsers(): Promise<Pick<AppUser, 'id' | 'full_name' | 'avata
       .from('users')
       .select('id, full_name, avatar_url, role')
       .neq('role', 'client')
+      // Personal dado de baja (deleteUser lo desactiva si tiene historial): no se ofrece para chats nuevos.
+      .is('deactivated_at', null)
       .order('full_name', { ascending: true })
     return (data ?? []) as Pick<AppUser, 'id' | 'full_name' | 'avatar_url' | 'role'>[]
   } catch (e) {

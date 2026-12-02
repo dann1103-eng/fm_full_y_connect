@@ -36,6 +36,7 @@ export interface PlanOption {
 export interface UserOption {
   id: string
   full_name: string
+  deactivated_at?: string | null
 }
 
 export default async function WhatsappLeadsPage() {
@@ -49,7 +50,7 @@ export default async function WhatsappLeadsPage() {
   const [leadsRes, plansRes, usersRes] = await Promise.all([
     wa.from('wa_leads').select('*').order('created_at', { ascending: false }).limit(500),
     admin.from('plans').select('id, name').order('name'),
-    admin.from('users').select('id, full_name').neq('role', 'client').order('full_name'),
+    admin.from('users').select('id, full_name, deactivated_at').neq('role', 'client').order('full_name'),
   ])
 
   const leads = (leadsRes.data ?? []) as LeadRow[]

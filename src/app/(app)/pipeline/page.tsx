@@ -142,6 +142,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
     .from('users')
     .select('id, full_name, role')
     .neq('role', 'client')
+    .is('deactivated_at', null)
     .order('full_name')
   const assignableUsers = (staffUsers ?? []).map(u => ({ id: u.id, full_name: u.full_name }))
 

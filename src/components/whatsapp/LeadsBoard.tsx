@@ -198,9 +198,12 @@ function LeadRowItem({
           className="text-xs border border-fm-outline-variant/40 rounded-md px-1.5 py-1 bg-fm-surface-container-low"
         >
           <option value="">— Sin asignar —</option>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>{u.full_name}</option>
-          ))}
+          {/* Personal dado de baja no se ofrece, salvo que ya tenga asignado este lead. */}
+          {users
+            .filter((u) => !u.deactivated_at || u.id === lead.assigned_to_user_id)
+            .map((u) => (
+              <option key={u.id} value={u.id}>{u.full_name}</option>
+            ))}
         </select>
       </td>
       <td className="px-4 py-3 text-xs text-fm-on-surface-variant whitespace-nowrap">

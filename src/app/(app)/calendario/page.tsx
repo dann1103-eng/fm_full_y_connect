@@ -18,7 +18,7 @@ export default async function CalendarioPage() {
   // Usuarios asignables (para modal de reunión interna)
   const { data: allUsers } = await supabase
     .from('users')
-    .select('id, full_name, avatar_url')
+    .select('id, full_name, avatar_url, deactivated_at')
     .order('full_name')
 
   // Clientes activos (para filtros)

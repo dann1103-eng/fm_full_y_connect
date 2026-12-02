@@ -165,7 +165,9 @@ export async function deleteUser(targetUserId: string) {
     // 2. Borrado duro bloqueado (el usuario tiene historial) → desactivar.
     const { error: deactErr } = await admin
       .from('users')
-      .update({ deactivated_at: new Date().toISOString() })
+      // default_assignee en false: si no, seguiría preseleccionado como responsable en los formularios
+      // de requerimientos de cada cliente. Al reactivar hay que volver a marcarlo a mano.
+      .update({ deactivated_at: new Date().toISOString(), default_assignee: false })
       .eq('id', targetUserId)
     if (deactErr) return { error: deactErr.message }
 

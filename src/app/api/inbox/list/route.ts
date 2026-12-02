@@ -34,6 +34,7 @@ type MemberWithUser = {
     id: string
     full_name: string
     avatar_url: string | null
+    deactivated_at: string | null
   } | null
 }
 
@@ -110,15 +111,18 @@ export async function GET() {
   // Para DMs: traer al otro miembro
   const dmIds = convs.filter((c) => c.type === 'dm').map((c) => c.id)
   const counterpartByConv = new Map<string, ConversationListItem['counterpart']>()
+  const deactivatedDmIds = new Set<string>()
   if (dmIds.length > 0) {
     const { data: membersRaw } = await supabase
       .from('conversation_members')
-      .select('conversation_id, user_id, user:users!conversation_members_user_id_fkey(id, full_name, avatar_url)')
+      .select('conversation_id, user_id, user:users!conversation_members_user_id_fkey(id, full_name, avatar_url, deactivated_at)')
       .in('conversation_id', dmIds)
 
     const members = (membersRaw ?? []) as unknown as MemberWithUser[]
     for (const m of members) {
       if (m.user_id !== user.id && m.user) {
+        // Otro participante dado de baja: el DM se oculta de la lista (los datos no se tocan).
+        if (m.user.deactivated_at) deactivatedDmIds.add(m.conversation_id)
         counterpartByConv.set(m.conversation_id, {
           id: m.user.id,
           full_name: m.user.full_name,
@@ -166,15 +170,17 @@ export async function GET() {
   const unreadByConv = new Map<string, number>()
   convs.forEach((c, i) => unreadByConv.set(c.id, unreadCounts[i]))
 
-  const items: ConversationListItem[] = convs.map((c) => ({
-    id: c.id,
-    type: c.type,
-    name: c.name,
-    last_message_at: c.last_message_at,
-    unread_count: unreadByConv.get(c.id) ?? 0,
-    counterpart: c.type === 'dm' ? counterpartByConv.get(c.id) ?? null : null,
-    last_message_preview: previewByConv.get(c.id) ?? null,
-  }))
+  const items: ConversationListItem[] = convs
+    .filter((c) => !(c.type === 'dm' && deactivatedDmIds.has(c.id)))
+    .map((c) => ({
+      id: c.id,
+      type: c.type,
+      name: c.name,
+      last_message_at: c.last_message_at,
+      unread_count: unreadByConv.get(c.id) ?? 0,
+      counterpart: c.type === 'dm' ? counterpartByConv.get(c.id) ?? null : null,
+      last_message_preview: previewByConv.get(c.id) ?? null,
+    }))
 
   return NextResponse.json(items)
 }

@@ -70,6 +70,7 @@ export default async function TareasPage() {
       .from('users')
       .select('id, full_name, avatar_url, role')
       .not('role', 'in', '(client,agent)')
+      .is('deactivated_at', null)
       .order('full_name')
     const staff = (usersRaw ?? []) as TaskStaffUser[]
 

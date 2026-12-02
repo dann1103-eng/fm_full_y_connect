@@ -461,6 +461,10 @@ Función para que supervisores/admins asignen tareas específicas (fuera del pla
 - **UI** `/tareas` (nav "Tareas", visible a todos los roles internos): admin/supervisor → `TaskManagerPanel` (lista + filtros por responsable/estado + asignar/editar/reasignar/cancelar); operador → `MyTasksPanel` (iniciar/detener timer, marcar finalizada, historial + contador de horas). El timer activo de tarea se refleja en `ClockInPanel` de /tiempo con badge "Tarea".
 - **Notificaciones**: derivadas en `/api/notifications` (sin tabla; kinds `task_assigned` al responsable y `task_completed` al asignador) + toast/bell + browser-notif.
 
+## Personal dado de baja (`users.deactivated_at`)
+
+`deleteUser` intenta borrar de Auth y, si hay historial, **desactiva**: `deactivated_at` + ban de Auth + `default_assignee = false` (para que no se preseleccione en formularios de requerimiento). Regla: **los selectores filtran `deactivated_at is null`; las búsquedas de nombre/historial NO** (autores de comentarios, asignados pasados, horas, reportes, `usersMap` de tarjetas deben seguir resolviendo el nombre). Selectores ya filtrados: inbox (`layout.tsx`, `api/inbox/list`, `[conversationId]` para añadir miembros), `pipeline` (`assignableUsers`), `tareas`, `solicitudes`, `NewRequirementFromPipeline`, `clients/[id]` (`assignableUsers`), `calendario` (`selectableUsers` en los modales de evento), `LeadsBoard` (conserva al asignado actual aunque esté de baja). El inbox **oculta los DMs** cuyo interlocutor está dado de baja y los miembros dados de baja de canales. Al añadir un selector nuevo de personal, filtrar igual.
+
 ## Auth — sesiones múltiples permitidas (2026-09)
 
 Se **eliminó** la expulsión por sesión única (`SessionSentinel`, `SessionKickedDialog` y `src/app/actions/sessions.ts`): un usuario puede iniciar sesión en varios dispositivos a la vez sin que se cierren entre sí. La columna `users.current_session_id` (migración 0066) queda en la base sin uso; `signout` y `UsersTable` todavía la ponen en `null`, es inofensivo. No reintroducir un kick por `current_session_id`: los falsos positivos (auth transitorio, realtime) sacaban a usuarios en su única sesión.

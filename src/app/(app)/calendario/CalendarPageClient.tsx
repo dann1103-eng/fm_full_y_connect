@@ -41,7 +41,7 @@ interface CalendarReqDetail {
   startsAt: string | null
 }
 
-type UserLite = { id: string; full_name: string; avatar_url: string | null }
+type UserLite = { id: string; full_name: string; avatar_url: string | null; deactivated_at?: string | null }
 
 const locales = { es }
 const localizer = dateFnsLocalizer({
@@ -265,6 +265,9 @@ interface Props {
 }
 
 export function CalendarPageClient({ currentUser, isPrivileged, allUsers, clients }: Props) {
+  // `allUsers` se conserva completo para mostrar a los asistentes de eventos viejos; a los
+  // modales solo se les ofrece el personal activo.
+  const selectableUsers = useMemo(() => allUsers.filter((u) => !u.deactivated_at), [allUsers])
   const [view, setView] = useState<ViewType>('month')
   const [date, setDate] = useState(new Date())
   const [calendarMode, setCalendarMode] = useState<'personal' | 'general'>('personal')
@@ -657,7 +660,7 @@ export function CalendarPageClient({ currentUser, isPrivileged, allUsers, client
         open={newEventSlot !== null}
         onClose={() => setNewEventSlot(null)}
         initialDatetime={newEventSlot ?? ''}
-        allUsers={allUsers}
+        allUsers={selectableUsers}
         currentUserId={currentUser.id}
       />
 
@@ -737,7 +740,7 @@ export function CalendarPageClient({ currentUser, isPrivileged, allUsers, client
           open={true}
           onClose={() => { setEditEvent(null); refetch() }}
           initial={editEvent}
-          allUsers={allUsers}
+          allUsers={selectableUsers}
         />
       )}
     </div>

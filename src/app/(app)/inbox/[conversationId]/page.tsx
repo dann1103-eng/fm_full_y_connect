@@ -59,15 +59,18 @@ export default async function ConversationPage({ params }: PageProps) {
   // Miembros
   type MemberRow = {
     user_id: string
-    user: { id: string; full_name: string; avatar_url: string | null; role: AppUser['role'] } | null
+    user: { id: string; full_name: string; avatar_url: string | null; role: AppUser['role']; deactivated_at: string | null } | null
   }
   const { data: membersRaw } = await supabase
     .from('conversation_members')
-    .select('user_id, user:users!conversation_members_user_id_fkey(id, full_name, avatar_url, role)')
+    .select('user_id, user:users!conversation_members_user_id_fkey(id, full_name, avatar_url, role, deactivated_at)')
     .eq('conversation_id', conversationId)
   const members = ((membersRaw ?? []) as unknown as MemberRow[])
     .map((m) => m.user)
     .filter((u): u is NonNullable<MemberRow['user']> => u !== null)
+    // En canales, el personal dado de baja no figura como miembro. En un DM se conserva para
+    // poder mostrar con quién era la conversación si alguien abre el enlace directo.
+    .filter((u) => conversation.type !== 'channel' || !u.deactivated_at)
 
   // Paginación por día — cargar solo el último día con mensajes (cap DAY_PAGE_CAP).
   // Para una conversación con miles de mensajes, esto evita traer todo el historial
@@ -198,6 +201,7 @@ export default async function ConversationPage({ params }: PageProps) {
     const { data: allUsersRaw } = await supabase
       .from('users')
       .select('id, full_name, avatar_url, role')
+      .is('deactivated_at', null)
       .order('full_name', { ascending: true })
     allUsers = (allUsersRaw ?? []) as Pick<AppUser, 'id' | 'full_name' | 'avatar_url' | 'role'>[]
   }
